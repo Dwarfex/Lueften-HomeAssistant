@@ -48,3 +48,10 @@
 ## 2026-07-14 20:00
 
 - Maintain a release GitHub Action guard that fails when release tag version and `manifest.json` version diverge.
+
+## 2026-12-03 21:57
+
+- The room wizard is shared by initial setup and Options Flow: area selection, global sensor types, per-room visibility, per-room humidity detections, and room outdoor overrides.
+- An absent `active_areas` option preserves legacy all-discovered behavior; an explicitly saved list is authoritative, so new areas stay excluded until selected.
+- Hidden-by-default room entities must remain enabled and use `hidden_by=RegistryEntryHider.USER`; floor aggregates remain visible.
+- Shower and ventilation detection default to enabled for eligible selected rooms and persist only bounded, validated AH history; run tests in Docker.

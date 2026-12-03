@@ -1,4 +1,10 @@
 from pathlib import Path
+import json
+
+from lueften_core.humidity_detection import (
+    HumidityDetectionConfig,
+    HumidityDetectionState,
+)
 
 from lueften_core.logic import (
     FloorThresholds,
@@ -20,7 +26,239 @@ from lueften_core.sensor_selection import (
     RoomSensorKinds,
     determine_floor_sensor_kinds,
     determine_room_sensor_kinds,
+    select_active_area_ids,
 )
+
+
+def test_humidity_detection_replays_shower_and_window_open_telemetry() -> None:
+    config = HumidityDetectionConfig()
+    state = HumidityDetectionState()
+    source_id = "bathroom:temperature+humidity"
+    readings = [
+        (0.0, 12.8),
+        (112.0, 19.98),
+        (502.0, 22.38),
+        (632.0, 23.03),
+    ]
+
+    for timestamp, absolute_humidity in readings:
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=absolute_humidity,
+            outdoor_absolute_humidity_gm3=5.52,
+            source_id=source_id,
+            config=config,
+        )
+
+    shower = state.result(
+        timestamp=632.0,
+        outdoor_absolute_humidity_gm3=5.52,
+        config=config,
+    )
+    assert shower.showering is True
+    assert shower.ventilating is False
+
+    state = state.observe(
+        timestamp=662.0,
+        indoor_absolute_humidity_gm3=17.80,
+        outdoor_absolute_humidity_gm3=5.52,
+        source_id=source_id,
+        config=config,
+    )
+    ventilation = state.result(
+        timestamp=662.0,
+        outdoor_absolute_humidity_gm3=5.52,
+        config=config,
+    )
+
+    assert ventilation.showering is False
+    assert ventilation.ventilating is True
+    assert ventilation.rate_of_change_gm3_per_min is not None
+    assert ventilation.rate_of_change_gm3_per_min < -1.0
+    assert ventilation.plausibility_status == "plausible"
+    assert ventilation.detection_source == "automatic_ah_derivative"
+
+
+def test_humidity_detection_uses_derivative_fallback_for_missing_or_nearby_outdoor_ah() -> None:
+    config = HumidityDetectionConfig()
+    state = HumidityDetectionState()
+
+    for timestamp, absolute_humidity in ((0.0, 20.0), (60.0, 18.0)):
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=absolute_humidity,
+            outdoor_absolute_humidity_gm3=None,
+            source_id="room-a",
+            config=config,
+        )
+
+    missing_outdoor = state.result(
+        timestamp=60.0,
+        outdoor_absolute_humidity_gm3=None,
+        config=config,
+    )
+    assert missing_outdoor.ventilating is True
+    assert missing_outdoor.plausibility_status == "outdoor_unavailable"
+
+    near_outdoor = state.result(
+        timestamp=60.0,
+        outdoor_absolute_humidity_gm3=19.8,
+        config=config,
+    )
+    assert near_outdoor.ventilating is True
+    assert near_outdoor.plausibility_status == "gap_too_small"
+
+
+def test_humidity_detection_clears_ventilation_when_trend_flattens() -> None:
+    config = HumidityDetectionConfig()
+    state = HumidityDetectionState()
+
+    for timestamp, absolute_humidity in (
+        (0.0, 20.0),
+        (60.0, 19.0),
+        (120.0, 18.0),
+    ):
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=absolute_humidity,
+            outdoor_absolute_humidity_gm3=5.0,
+            source_id="room-a",
+            config=config,
+        )
+    assert state.result(
+        timestamp=120.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        config=config,
+    ).ventilating is True
+
+    for timestamp, absolute_humidity in ((180.0, 18.0), (240.0, 18.0)):
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=absolute_humidity,
+            outdoor_absolute_humidity_gm3=5.0,
+            source_id="room-a",
+            config=config,
+        )
+    assert state.result(
+        timestamp=240.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        config=config,
+    ).ventilating is False
+
+
+def test_humidity_detection_clears_showering_when_rise_flattens() -> None:
+    config = HumidityDetectionConfig()
+    state = HumidityDetectionState()
+    for timestamp, value in ((0.0, 12.0), (60.0, 14.0)):
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=value,
+            outdoor_absolute_humidity_gm3=5.0,
+            source_id="room-a",
+            config=config,
+        )
+    assert state.result(
+        timestamp=60.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        config=config,
+    ).showering is True
+
+    for timestamp in (120.0, 180.0):
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=14.0,
+            outdoor_absolute_humidity_gm3=5.0,
+            source_id="room-a",
+            config=config,
+        )
+    assert state.result(
+        timestamp=180.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        config=config,
+    ).showering is False
+
+
+def test_humidity_detection_rejects_bad_samples_and_expires_old_events() -> None:
+    config = HumidityDetectionConfig()
+    state = HumidityDetectionState().observe(
+        timestamp=0.0,
+        indoor_absolute_humidity_gm3=15.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        source_id="room-a",
+        config=config,
+    )
+    unchanged = state.observe(
+        timestamp=30.0,
+        indoor_absolute_humidity_gm3=float("nan"),
+        outdoor_absolute_humidity_gm3=5.0,
+        source_id="room-a",
+        config=config,
+    )
+    assert len(unchanged.samples) == 1
+
+    out_of_order = state.observe(
+        timestamp=-1.0,
+        indoor_absolute_humidity_gm3=22.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        source_id="room-a",
+        config=config,
+    )
+    assert out_of_order == state
+
+    shower_state = HumidityDetectionState()
+    for timestamp, value in ((0.0, 12.0), (60.0, 14.0)):
+        shower_state = shower_state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=value,
+            outdoor_absolute_humidity_gm3=5.0,
+            source_id="room-a",
+            config=config,
+        )
+    assert shower_state.result(
+        timestamp=60.0,
+        outdoor_absolute_humidity_gm3=5.0,
+        config=config,
+    ).showering is True
+    assert shower_state.advance(960.0, config).shower_started_at is None
+
+
+def test_humidity_detection_restore_is_bounded_and_source_specific() -> None:
+    config = HumidityDetectionConfig()
+    state = HumidityDetectionState()
+    for timestamp, value in ((100.0, 15.0), (160.0, 17.0)):
+        state = state.observe(
+            timestamp=timestamp,
+            indoor_absolute_humidity_gm3=value,
+            outdoor_absolute_humidity_gm3=5.0,
+            source_id="room-a",
+            config=config,
+        )
+
+    restored = HumidityDetectionState.from_dict(
+        json.loads(json.dumps(state.to_dict())),
+        now=170.0,
+        source_id="room-a",
+        config=config,
+    )
+    assert restored.source_id == "room-a"
+    assert len(restored.samples) == 2
+    assert restored.shower_started_at == 160.0
+
+    assert HumidityDetectionState.from_dict(
+        state.to_dict(), now=170.0, source_id="room-b", config=config
+    ).samples == ()
+    future_sample = state.to_dict()
+    future_sample["samples"][-1]["timestamp"] = 171.0
+    assert HumidityDetectionState.from_dict(
+        future_sample, now=170.0, source_id="room-a", config=config
+    ).samples == ()
+
+
+def test_active_area_selection_preserves_legacy_and_explicit_empty_values() -> None:
+    discovered = ["kitchen", "office", "bathroom"]
+    assert select_active_area_ids(discovered, None) == set(discovered)
+    assert select_active_area_ids(discovered, ["office", "unknown"]) == {"office"}
+    assert select_active_area_ids(discovered, []) == set()
 
 
 def test_absolute_humidity_returns_expected_range() -> None:

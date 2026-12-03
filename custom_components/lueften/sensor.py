@@ -62,7 +62,9 @@ class LueftenDiagnosticSensor(SensorEntity):
         self._attr_translation_placeholders = {"target_name": definition.area_name}
         self._attr_device_info = runtime.device_info_for(definition)
         self._attr_entity_registry_enabled_default = enabled_by_default
-        self._attr_entity_registry_visible_default = enabled_by_default
+        self._attr_entity_registry_visible_default = not runtime._binary_runtime.is_room_hidden(
+            definition.area_id
+        )
 
         if definition.metric in {
             _METRIC_TEMPERATURE_DIFFERENCE,
@@ -76,6 +78,13 @@ class LueftenDiagnosticSensor(SensorEntity):
     @property
     def native_value(self) -> float | None:
         return self._runtime.value_for(self._definition.key)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._runtime._binary_runtime.async_update_entity_visibility(
+            self.entity_id,
+            self._definition.area_id,
+        )
 
     @callback
     def async_runtime_updated(self) -> None:

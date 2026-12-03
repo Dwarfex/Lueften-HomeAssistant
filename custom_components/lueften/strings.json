@@ -2,6 +2,41 @@
   "title": "Lüften",
   "config": {
     "step": {
+      "areas": {
+        "title": "Choose rooms",
+        "description": "Select the areas where Lüften should create entities. New rooms are selected by default."
+      },
+      "sensor_types": {
+        "title": "Sensor types and climate settings",
+        "description": "Choose the Lüften sensor types, thresholds, and outdoor reference entities.",
+        "data": {
+          "enable_temperature": "Enable temperature sensors",
+          "enable_humidity": "Enable humidity sensors",
+          "include_generic": "Enable generic \"Should Lüften\" sensors",
+          "enable_additional_info": "Enable additional information sensors",
+          "default_temperature_delta_c": "Default temperature delta (°C)",
+          "default_humidity_delta_gm3": "Default absolute humidity delta (g/m³)",
+          "floor_threshold_temperature": "Floor threshold for temperature",
+          "floor_threshold_humidity": "Floor threshold for humidity",
+          "floor_threshold_generic": "Floor threshold for generic sensor",
+          "rescan_interval_minutes": "Rescan interval (minutes)",
+          "outdoor_temperature_entity_id": "Default outdoor temperature entity",
+          "outdoor_humidity_entity_id": "Default outdoor humidity entity (optional)",
+          "room_threshold_overrides": "Room threshold overrides (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Default entity visibility",
+        "description": "Choose which selected rooms should have generated entities hidden by default. Hidden entities remain enabled for automations."
+      },
+      "detections": {
+        "title": "Humidity event detection",
+        "description": "Configure shower and window-open detection independently for each selected room. Shower rates are positive; ventilation rates are negative."
+      },
+      "room_overrides": {
+        "title": "Room outdoor overrides",
+        "description": "Optionally set room-specific outdoor temperature and humidity reference entities."
+      },
       "user": {
         "title": "Set up Lüften",
         "description": "Configure sensor generation and thresholds.",
@@ -24,10 +59,48 @@
     },
     "abort": {
       "single_instance_allowed": "Only one Lüften configuration is allowed."
+    },
+    "error": {
+      "invalid_selected_entity": "At least one selected override entity is no longer available."
     }
   },
   "options": {
     "step": {
+      "areas": {
+        "title": "Choose rooms",
+        "description": "Select the areas where Lüften should create entities. New rooms stay excluded after you save an explicit selection."
+      },
+      "sensor_types": {
+        "title": "Sensor types and climate settings",
+        "description": "Adjust the Lüften sensor types, thresholds, and outdoor reference entities.",
+        "data": {
+          "enable_temperature": "Enable temperature sensors",
+          "enable_humidity": "Enable humidity sensors",
+          "include_generic": "Enable generic \"Should Lüften\" sensors",
+          "enable_additional_info": "Enable additional information sensors",
+          "default_temperature_delta_c": "Default temperature delta (°C)",
+          "default_humidity_delta_gm3": "Default absolute humidity delta (g/m³)",
+          "floor_threshold_temperature": "Floor threshold for temperature",
+          "floor_threshold_humidity": "Floor threshold for humidity",
+          "floor_threshold_generic": "Floor threshold for generic sensor",
+          "rescan_interval_minutes": "Rescan interval (minutes)",
+          "outdoor_temperature_entity_id": "Default outdoor temperature entity",
+          "outdoor_humidity_entity_id": "Default outdoor humidity entity (optional)",
+          "room_threshold_overrides": "Room threshold overrides (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Default entity visibility",
+        "description": "Choose which selected rooms should have generated entities hidden by default. Hidden entities remain enabled for automations."
+      },
+      "detections": {
+        "title": "Humidity event detection",
+        "description": "Configure shower and window-open detection independently for each selected room. Shower rates are positive; ventilation rates are negative."
+      },
+      "room_overrides": {
+        "title": "Room outdoor overrides",
+        "description": "Optionally set room-specific outdoor temperature and humidity reference entities."
+      },
       "init": {
         "title": "Lüften options",
         "description": "Adjust sensors, thresholds, and outdoor source overrides.",
@@ -66,6 +139,12 @@
       },
       "room_generic": {
         "name": "Lüften: Generisch ({target_name})"
+      },
+      "room_showering": {
+        "name": "Lüften: Showering detected ({target_name})"
+      },
+      "room_ventilating": {
+        "name": "Lüften: Ventilation / window open detected ({target_name})"
       },
       "floor_temperature": {
         "name": "Lüften: Senken Temperatur ({target_name})"

@@ -15,6 +15,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 try:
     from homeassistant.helpers import floor_registry as fr
@@ -39,12 +41,19 @@ from .sensor_selection import (
     determine_floor_sensor_kinds,
     determine_room_sensor_kinds,
 )
+from .humidity_detection import (
+    HumidityDetectionConfig,
+    HumidityDetectionResult,
+    HumidityDetectionState,
+)
 
 from .const import (
+    CONF_ACTIVE_AREAS,
     CONF_DEFAULT_HUMIDITY_DELTA_GM3,
     CONF_DEFAULT_TEMPERATURE_DELTA_C,
     CONF_ENABLE_HUMIDITY,
     CONF_ENABLE_TEMPERATURE,
+    CONF_DETECTION_WINDOW_SECONDS,
     CONF_FLOOR_OUTDOOR_OVERRIDES,
     CONF_FLOOR_THRESHOLD_GENERIC,
     CONF_FLOOR_THRESHOLD_HUMIDITY,
@@ -57,6 +66,23 @@ from .const import (
     CONF_ROOM_HUMIDITY_DELTA_GM3,
     CONF_ROOM_TEMPERATURE_DELTA_C,
     CONF_ROOM_THRESHOLD_OVERRIDES,
+    CONF_ROOM_VISIBILITY,
+    CONF_ROOM_DETECTION_SETTINGS,
+    CONF_SHOWER_DETECTION_ENABLED,
+    CONF_VENTILATION_DETECTION_ENABLED,
+    CONF_SHOWER_RATE_GM3_PER_MIN,
+    CONF_VENTILATION_RATE_GM3_PER_MIN,
+    CONF_MINIMUM_SHOWER_RISE_GM3,
+    CONF_MINIMUM_OUTDOOR_GAP_GM3,
+    CONF_SHOWER_MAX_HOLD_SECONDS,
+    CONF_VENTILATION_MAX_HOLD_SECONDS,
+    DEFAULT_SHOWER_RATE_GM3_PER_MIN,
+    DEFAULT_VENTILATION_RATE_GM3_PER_MIN,
+    DEFAULT_DETECTION_WINDOW_SECONDS,
+    DEFAULT_MINIMUM_SHOWER_RISE_GM3,
+    DEFAULT_MINIMUM_OUTDOOR_GAP_GM3,
+    DEFAULT_SHOWER_MAX_HOLD_SECONDS,
+    DEFAULT_VENTILATION_MAX_HOLD_SECONDS,
     DEFAULT_FLOOR_THRESHOLD,
     DOMAIN,
     EVENT_RESCAN_REQUESTED,
@@ -66,6 +92,8 @@ _STATE_COLLECTION_DOMAIN = "sensor"
 _SENSOR_KIND_TEMPERATURE = "temperature"
 _SENSOR_KIND_HUMIDITY = "humidity"
 _SENSOR_KIND_GENERIC = "generic"
+_SENSOR_KIND_SHOWERING = "showering"
+_SENSOR_KIND_VENTILATING = "ventilating"
 _NO_FLOOR_ID = "no_floor"
 
 _RUNTIME_KEY = f"{DOMAIN}_runtime"
@@ -80,7 +108,13 @@ def _is_lueften_binary_sensor_unique_id(unique_id: str | None) -> bool:
     if scope not in {"room", "floor"} or "_" not in remainder:
         return False
     _, kind = remainder.rsplit("_", 1)
-    return kind in {_SENSOR_KIND_TEMPERATURE, _SENSOR_KIND_HUMIDITY, _SENSOR_KIND_GENERIC}
+    return kind in {
+        _SENSOR_KIND_TEMPERATURE,
+        _SENSOR_KIND_HUMIDITY,
+        _SENSOR_KIND_GENERIC,
+        _SENSOR_KIND_SHOWERING,
+        _SENSOR_KIND_VENTILATING,
+    }
 
 
 def _has_redundant_name_override(registry_entry: er.RegistryEntry) -> bool:
@@ -181,10 +215,34 @@ class LueftenBinarySensor(BinarySensorEntity):
         self._attr_translation_key = definition.translation_key
         self._attr_translation_placeholders = {"target_name": definition.target_name}
         self._attr_device_info = runtime.device_info_for(definition)
+        self._attr_entity_registry_enabled_default = True
+        self._attr_entity_registry_visible_default = not runtime.is_room_hidden(definition.target_id) if definition.scope == "room" else True
 
     @property
     def is_on(self) -> bool | None:
         return self._runtime.state_for(self._definition.key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self._definition.kind not in {_SENSOR_KIND_SHOWERING, _SENSOR_KIND_VENTILATING}:
+            return None
+        result = self._runtime.detection_result_for(self._definition.target_id)
+        if result is None:
+            return None
+        return {
+            "ah_rate_of_change_gm3_per_min": result.rate_of_change_gm3_per_min,
+            "indoor_ah_gm3": result.indoor_absolute_humidity_gm3,
+            "outdoor_ah_gm3": result.outdoor_absolute_humidity_gm3,
+            "plausibility_status": result.plausibility_status,
+            "detection_source": result.detection_source,
+        }
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._runtime.async_update_entity_visibility(
+            self.entity_id,
+            self._definition.target_id if self._definition.scope == "room" else None,
+        )
 
     @callback
     def async_runtime_updated(self) -> None:
@@ -215,6 +273,14 @@ class _LueftenRuntime:
         self._room_outdoor_sources: dict[str, _OutdoorSource] = {}
         self._room_thresholds: dict[str, _RoomThresholds] = {}
         self._room_diagnostics: dict[str, _RoomDiagnosticState] = {}
+        self._detection_states: dict[str, HumidityDetectionState] = {}
+        self._detection_results: dict[str, HumidityDetectionResult] = {}
+        self._stored_detection_data: Mapping[str, Any] = {}
+        self._detection_store: Store[dict[str, Any]] = Store(
+            hass,
+            1,
+            f"{DOMAIN}_{entry.entry_id}_humidity_detection",
+        )
         self._floor_rooms: dict[str, list[str]] = defaultdict(list)
         self._floor_names: dict[str, str] = {}
 
@@ -224,6 +290,11 @@ class _LueftenRuntime:
         self._update_listeners: list[Callable[[], None]] = []
 
     async def async_initialize(self) -> list[LueftenBinarySensor]:
+        stored_data = await self._detection_store.async_load()
+        if isinstance(stored_data, Mapping):
+            state_data = stored_data.get("rooms", {})
+            if isinstance(state_data, Mapping):
+                self._stored_detection_data = state_data
         await self.async_rescan(add_new_entities=False)
         self._setup_listeners()
         return list(self._entities.values())
@@ -261,6 +332,48 @@ class _LueftenRuntime:
     def room_diagnostics(self) -> dict[str, _RoomDiagnosticState]:
         return dict(self._room_diagnostics)
 
+    def is_room_hidden(self, area_id: str) -> bool:
+        visibility = self._option_mapping(CONF_ROOM_VISIBILITY)
+        return bool(visibility.get(area_id, False))
+
+    def detection_result_for(self, area_id: str) -> HumidityDetectionResult | None:
+        return self._detection_results.get(area_id)
+
+    @callback
+    def async_update_entity_visibility(self, entity_id: str, area_id: str | None) -> None:
+        if area_id is None:
+            return
+        entity_registry = er.async_get(self._hass)
+        registry_entry = entity_registry.async_get(entity_id)
+        if registry_entry is None:
+            return
+        hidden_by = er.RegistryEntryHider.USER if self.is_room_hidden(area_id) else None
+        if registry_entry.hidden_by != hidden_by:
+            entity_registry.async_update_entity(entity_id, hidden_by=hidden_by)
+
+    @callback
+    def _apply_room_visibility(self) -> None:
+        entity_registry = er.async_get(self._hass)
+        registry_entries = er.async_entries_for_config_entry(entity_registry, self._entry.entry_id)
+        for area_id in self._room_sources:
+            hidden_by = er.RegistryEntryHider.USER if self.is_room_hidden(area_id) else None
+            binary_prefix = f"room_{area_id}_"
+            diagnostic_prefix = f"room_{area_id}_meta_"
+            for registry_entry in registry_entries:
+                if registry_entry.domain == "binary_sensor" and registry_entry.unique_id.startswith(binary_prefix):
+                    entity_registry.async_update_entity(
+                        registry_entry.entity_id,
+                        hidden_by=hidden_by,
+                    )
+                elif (
+                    registry_entry.domain == "sensor"
+                    and registry_entry.unique_id.startswith(diagnostic_prefix)
+                ):
+                    entity_registry.async_update_entity(
+                        registry_entry.entity_id,
+                        hidden_by=hidden_by,
+                    )
+
     def register_update_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         self._update_listeners.append(listener)
 
@@ -292,6 +405,19 @@ class _LueftenRuntime:
             )
         )
 
+        @callback
+        def _handle_detection_interval(_now) -> None:
+            self._refresh_states()
+            self._push_state_updates()
+
+        self._cleanup_callbacks.append(
+            async_track_time_interval(
+                self._hass,
+                _handle_detection_interval,
+                timedelta(seconds=30),
+            )
+        )
+
         self._reset_state_listener()
 
     @callback
@@ -316,6 +442,14 @@ class _LueftenRuntime:
 
     async def async_rescan(self, add_new_entities: bool = True) -> None:
         room_sources, auto_outdoor_source, floor_names = self._discover_sources()
+        configured_active_areas = self._options.get(CONF_ACTIVE_AREAS)
+        if configured_active_areas is not None:
+            active_areas = {str(area_id) for area_id in configured_active_areas}
+            room_sources = {
+                area_id: source
+                for area_id, source in room_sources.items()
+                if area_id in active_areas
+            }
         room_outdoor_sources = self._resolve_room_outdoor_sources(room_sources, auto_outdoor_source)
         room_thresholds = self._resolve_room_thresholds(room_sources)
         room_kinds = self._build_room_kinds(room_sources, room_outdoor_sources)
@@ -356,12 +490,16 @@ class _LueftenRuntime:
             self._reset_state_listener()
 
         self._push_state_updates()
+        self._apply_room_visibility()
 
     @callback
     def _refresh_states(self) -> None:
         room_recommendations: dict[str, RoomRecommendation] = {}
         room_diagnostics: dict[str, _RoomDiagnosticState] = {}
+        detection_states: dict[str, HumidityDetectionState] = {}
+        detection_results: dict[str, HumidityDetectionResult] = {}
         default_thresholds = self._default_room_thresholds()
+        now = dt_util.utcnow().timestamp()
 
         for area_id, source in self._room_sources.items():
             outdoor_source = self._room_outdoor_sources.get(area_id, _OutdoorSource(None, None))
@@ -381,6 +519,42 @@ class _LueftenRuntime:
                 if outdoor_temperature_c is not None and outdoor_relative_humidity_pct is not None
                 else None
             )
+
+            detection_config = self._detection_config_for(area_id)
+            if source.temperature_entity_id and source.humidity_entity_id:
+                source_id = f"{source.temperature_entity_id}|{source.humidity_entity_id}"
+                detection_state = self._detection_states.get(area_id)
+                if detection_state is None:
+                    detection_state = HumidityDetectionState.from_dict(
+                        self._stored_detection_data.get(area_id),
+                        now=now,
+                        source_id=source_id,
+                        config=detection_config,
+                    )
+                sample_timestamp = max(
+                    self._state_timestamp(source.temperature_entity_id) or 0.0,
+                    self._state_timestamp(source.humidity_entity_id) or 0.0,
+                )
+                if (
+                    indoor_absolute_humidity_gm3 is not None
+                    and sample_timestamp > 0.0
+                    and sample_timestamp <= now
+                    and now - sample_timestamp <= detection_config.max_sample_age_seconds
+                ):
+                    detection_state = detection_state.observe(
+                        timestamp=sample_timestamp,
+                        indoor_absolute_humidity_gm3=indoor_absolute_humidity_gm3,
+                        outdoor_absolute_humidity_gm3=outdoor_absolute_humidity_gm3,
+                        source_id=source_id,
+                        config=detection_config,
+                    )
+                detection_state = detection_state.advance(now, detection_config)
+                detection_states[area_id] = detection_state
+                detection_results[area_id] = detection_state.result(
+                    timestamp=now,
+                    outdoor_absolute_humidity_gm3=outdoor_absolute_humidity_gm3,
+                    config=detection_config,
+                )
 
             temperature_difference_c = (
                 indoor_temperature_c - outdoor_temperature_c
@@ -457,6 +631,19 @@ class _LueftenRuntime:
                 self._states[f"floor:{floor_id}:{_SENSOR_KIND_GENERIC}"] = floor_recommendation.generic
 
         self._room_diagnostics = room_diagnostics
+        state_changed = detection_states != self._detection_states
+        self._detection_states = detection_states
+        self._detection_results = detection_results
+        if state_changed:
+            self._detection_store.async_delay_save(
+                lambda: {
+                    "rooms": {
+                        area_id: state.to_dict()
+                        for area_id, state in self._detection_states.items()
+                    }
+                },
+                delay=5,
+            )
 
     @callback
     def _push_state_updates(self) -> None:
@@ -756,6 +943,24 @@ class _LueftenRuntime:
                 )
                 definitions[definition.key] = definition
 
+        for area_id, room in room_sources.items():
+            if not room.temperature_entity_id or not room.humidity_entity_id:
+                continue
+            detection_config = self._detection_config_for(area_id)
+            for kind, enabled in (
+                (_SENSOR_KIND_SHOWERING, detection_config.shower_enabled),
+                (_SENSOR_KIND_VENTILATING, detection_config.ventilation_enabled),
+            ):
+                if not enabled:
+                    continue
+                definition = _SensorDefinition(
+                    scope="room",
+                    target_id=area_id,
+                    target_name=room.area_name,
+                    kind=kind,
+                )
+                definitions[definition.key] = definition
+
         for floor_id, room_ids in floor_rooms.items():
             floor_kinds = determine_floor_sensor_kinds(
                 [room_kinds[room_id] for room_id in room_ids],
@@ -812,6 +1017,62 @@ class _LueftenRuntime:
             return float(state.state)
         except (TypeError, ValueError):
             return None
+
+    def _state_timestamp(self, entity_id: str) -> float | None:
+        state = self._hass.states.get(entity_id)
+        if state is None:
+            return None
+        try:
+            return state.last_updated.timestamp()
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return None
+
+    def _detection_config_for(self, area_id: str) -> HumidityDetectionConfig:
+        raw_settings = self._option_mapping(CONF_ROOM_DETECTION_SETTINGS).get(area_id)
+        settings = raw_settings if isinstance(raw_settings, Mapping) else {}
+
+        def _number(key: str, default: float) -> float:
+            try:
+                return float(settings.get(key, default))
+            except (TypeError, ValueError):
+                return default
+
+        def _enabled(key: str) -> bool:
+            value = settings.get(key, True)
+            return value if isinstance(value, bool) else True
+
+        return HumidityDetectionConfig(
+            shower_enabled=_enabled(CONF_SHOWER_DETECTION_ENABLED),
+            ventilation_enabled=_enabled(CONF_VENTILATION_DETECTION_ENABLED),
+            shower_rate_gm3_per_min=_number(
+                CONF_SHOWER_RATE_GM3_PER_MIN,
+                DEFAULT_SHOWER_RATE_GM3_PER_MIN,
+            ),
+            ventilation_rate_gm3_per_min=_number(
+                CONF_VENTILATION_RATE_GM3_PER_MIN,
+                DEFAULT_VENTILATION_RATE_GM3_PER_MIN,
+            ),
+            window_seconds=_number(
+                CONF_DETECTION_WINDOW_SECONDS,
+                DEFAULT_DETECTION_WINDOW_SECONDS,
+            ),
+            minimum_shower_rise_gm3=_number(
+                CONF_MINIMUM_SHOWER_RISE_GM3,
+                DEFAULT_MINIMUM_SHOWER_RISE_GM3,
+            ),
+            minimum_outdoor_gap_gm3=_number(
+                CONF_MINIMUM_OUTDOOR_GAP_GM3,
+                DEFAULT_MINIMUM_OUTDOOR_GAP_GM3,
+            ),
+            shower_max_hold_seconds=_number(
+                CONF_SHOWER_MAX_HOLD_SECONDS,
+                DEFAULT_SHOWER_MAX_HOLD_SECONDS,
+            ),
+            ventilation_max_hold_seconds=_number(
+                CONF_VENTILATION_MAX_HOLD_SECONDS,
+                DEFAULT_VENTILATION_MAX_HOLD_SECONDS,
+            ),
+        )
 
     def _option_bool(self, key: str) -> bool:
         return bool(self._options.get(key))

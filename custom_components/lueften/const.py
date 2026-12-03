@@ -18,6 +18,19 @@ CONF_OUTDOOR_HUMIDITY_ENTITY_ID = "outdoor_humidity_entity_id"
 CONF_ROOM_OUTDOOR_OVERRIDES = "room_outdoor_overrides"
 CONF_ROOM_THRESHOLD_OVERRIDES = "room_threshold_overrides"
 CONF_FLOOR_OUTDOOR_OVERRIDES = "floor_outdoor_overrides"
+CONF_ACTIVE_AREAS = "active_areas"
+CONF_ROOM_VISIBILITY = "room_visibility"
+CONF_ROOM_DETECTION_SETTINGS = "room_detection_settings"
+
+CONF_SHOWER_DETECTION_ENABLED = "shower_enabled"
+CONF_VENTILATION_DETECTION_ENABLED = "ventilation_enabled"
+CONF_SHOWER_RATE_GM3_PER_MIN = "shower_rate_gm3_per_min"
+CONF_VENTILATION_RATE_GM3_PER_MIN = "ventilation_rate_gm3_per_min"
+CONF_DETECTION_WINDOW_SECONDS = "detection_window_seconds"
+CONF_MINIMUM_SHOWER_RISE_GM3 = "minimum_shower_rise_gm3"
+CONF_MINIMUM_OUTDOOR_GAP_GM3 = "minimum_outdoor_gap_gm3"
+CONF_SHOWER_MAX_HOLD_SECONDS = "shower_max_hold_seconds"
+CONF_VENTILATION_MAX_HOLD_SECONDS = "ventilation_max_hold_seconds"
 
 CONF_ROOM_TEMPERATURE_DELTA_C = "temperature_delta_c"
 CONF_ROOM_HUMIDITY_DELTA_GM3 = "humidity_delta_gm3"
@@ -37,6 +50,16 @@ DEFAULT_OUTDOOR_HUMIDITY_ENTITY_ID = ""
 DEFAULT_ROOM_OUTDOOR_OVERRIDES: dict[str, dict[str, str]] = {}
 DEFAULT_ROOM_THRESHOLD_OVERRIDES: dict[str, dict[str, float]] = {}
 DEFAULT_FLOOR_OUTDOOR_OVERRIDES: dict[str, dict[str, str]] = {}
+DEFAULT_ROOM_VISIBILITY: dict[str, bool] = {}
+DEFAULT_ROOM_DETECTION_SETTINGS: dict[str, dict[str, object]] = {}
+
+DEFAULT_SHOWER_RATE_GM3_PER_MIN = 0.8
+DEFAULT_VENTILATION_RATE_GM3_PER_MIN = -1.0
+DEFAULT_DETECTION_WINDOW_SECONDS = 120
+DEFAULT_MINIMUM_SHOWER_RISE_GM3 = 1.0
+DEFAULT_MINIMUM_OUTDOOR_GAP_GM3 = 0.5
+DEFAULT_SHOWER_MAX_HOLD_SECONDS = 900
+DEFAULT_VENTILATION_MAX_HOLD_SECONDS = 600
 
 SERVICE_REQUEST_RESCAN = "request_rescan"
 EVENT_RESCAN_REQUESTED = "lueften_rescan_requested"

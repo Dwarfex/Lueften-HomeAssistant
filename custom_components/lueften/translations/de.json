@@ -2,6 +2,41 @@
   "title": "Lüften",
   "config": {
     "step": {
+      "areas": {
+        "title": "Räume auswählen",
+        "description": "Wähle die Bereiche aus, in denen Lüften Entitäten erstellen soll. Neue Räume sind standardmäßig ausgewählt."
+      },
+      "sensor_types": {
+        "title": "Sensortypen und Klimakonfiguration",
+        "description": "Wähle die Lüften-Sensortypen, Schwellenwerte und Außensensoren aus.",
+        "data": {
+          "enable_temperature": "Temperatursensoren aktivieren",
+          "enable_humidity": "Feuchtigkeitssensoren aktivieren",
+          "include_generic": "Allgemeine \"Soll lüften\"-Sensoren aktivieren",
+          "enable_additional_info": "Zusatzinformationssensoren aktivieren",
+          "default_temperature_delta_c": "Standard-Temperaturdifferenz (°C)",
+          "default_humidity_delta_gm3": "Standard-Differenz absolute Feuchte (g/m³)",
+          "floor_threshold_temperature": "Etagen-Schwellenwert für Temperatur",
+          "floor_threshold_humidity": "Etagen-Schwellenwert für Feuchtigkeit",
+          "floor_threshold_generic": "Etagen-Schwellenwert für allgemeinen Sensor",
+          "rescan_interval_minutes": "Neu-Scan-Intervall (Minuten)",
+          "outdoor_temperature_entity_id": "Standard-Entität für Außentemperatur",
+          "outdoor_humidity_entity_id": "Standard-Entität für Außenfeuchtigkeit (optional)",
+          "room_threshold_overrides": "Raum-Schwellenwert-Überschreibungen (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Standard-Sichtbarkeit der Entitäten",
+        "description": "Wähle die Räume aus, deren generierte Entitäten standardmäßig verborgen werden. Verborgene Entitäten bleiben aktiviert und für Automationen verfügbar."
+      },
+      "detections": {
+        "title": "Feuchtigkeitsereignisse erkennen",
+        "description": "Konfiguriere Dusch- und Fensteröffnungserkennung für jeden ausgewählten Raum. Die Änderungsrate ist vorzeichenbehaftet: Dusche positiv, Lüften negativ."
+      },
+      "room_overrides": {
+        "title": "Außensensoren pro Raum",
+        "description": "Optional können für jeden Raum eigene Außentemperatur- und Außenfeuchtesensoren ausgewählt werden."
+      },
       "user": {
         "title": "Lüften einrichten",
         "description": "Sensorerstellung und Schwellenwerte konfigurieren.",
@@ -25,10 +60,48 @@
     },
     "abort": {
       "single_instance_allowed": "Nur eine Lüften-Konfiguration ist erlaubt."
+    },
+    "error": {
+      "invalid_selected_entity": "Mindestens eine ausgewählte Außensensor-Entität ist nicht mehr verfügbar."
     }
   },
   "options": {
     "step": {
+      "areas": {
+        "title": "Räume auswählen",
+        "description": "Wähle die Bereiche aus, in denen Lüften Entitäten erstellen soll. Neue Räume bleiben ausgeschlossen, nachdem eine explizite Auswahl gespeichert wurde."
+      },
+      "sensor_types": {
+        "title": "Sensortypen und Klimakonfiguration",
+        "description": "Passe die Lüften-Sensortypen, Schwellenwerte und Außensensoren an.",
+        "data": {
+          "enable_temperature": "Temperatursensoren aktivieren",
+          "enable_humidity": "Feuchtigkeitssensoren aktivieren",
+          "include_generic": "Allgemeine \"Soll lüften\"-Sensoren aktivieren",
+          "enable_additional_info": "Zusatzinformationssensoren aktivieren",
+          "default_temperature_delta_c": "Standard-Temperaturdifferenz (°C)",
+          "default_humidity_delta_gm3": "Standard-Differenz absolute Feuchte (g/m³)",
+          "floor_threshold_temperature": "Etagen-Schwellenwert für Temperatur",
+          "floor_threshold_humidity": "Etagen-Schwellenwert für Feuchtigkeit",
+          "floor_threshold_generic": "Etagen-Schwellenwert für allgemeinen Sensor",
+          "rescan_interval_minutes": "Neu-Scan-Intervall (Minuten)",
+          "outdoor_temperature_entity_id": "Standard-Entität für Außentemperatur",
+          "outdoor_humidity_entity_id": "Standard-Entität für Außenfeuchtigkeit (optional)",
+          "room_threshold_overrides": "Raum-Schwellenwert-Überschreibungen (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Standard-Sichtbarkeit der Entitäten",
+        "description": "Wähle die Räume aus, deren generierte Entitäten standardmäßig verborgen werden. Verborgene Entitäten bleiben aktiviert und für Automationen verfügbar."
+      },
+      "detections": {
+        "title": "Feuchtigkeitsereignisse erkennen",
+        "description": "Konfiguriere Dusch- und Fensteröffnungserkennung für jeden ausgewählten Raum. Die Änderungsrate ist vorzeichenbehaftet: Dusche positiv, Lüften negativ."
+      },
+      "room_overrides": {
+        "title": "Außensensoren pro Raum",
+        "description": "Optional können für jeden Raum eigene Außentemperatur- und Außenfeuchtesensoren ausgewählt werden."
+      },
       "init": {
         "title": "Lüften-Optionen",
         "description": "Sensoren, Schwellenwerte und Außenquellen-Überschreibungen anpassen.",
@@ -49,6 +122,9 @@
           "floor_outdoor_overrides": "Etagen-Außensensor-Überschreibungen (JSON)"
         }
       }
+    },
+    "error": {
+      "invalid_selected_entity": "Mindestens eine ausgewählte Außensensor-Entität ist nicht mehr verfügbar."
     }
   },
   "entity": {
@@ -61,6 +137,12 @@
       },
       "room_generic": {
         "name": "Lüften: Generisch ({target_name})"
+      },
+      "room_showering": {
+        "name": "Lüften: Duschen erkannt ({target_name})"
+      },
+      "room_ventilating": {
+        "name": "Lüften: Lüften / Fenster offen erkannt ({target_name})"
       },
       "floor_temperature": {
         "name": "Lüften: Senken Temperatur ({target_name})"
