@@ -8,6 +8,12 @@ from .logic import (
     should_lueften_for_humidity,
     should_lueften_for_temperature,
 )
+from .humidity_detection import (
+    HumidityDetectionConfig,
+    HumidityDetectionResult,
+    HumidityDetectionState,
+    HumiditySample,
+)
 from .override_resolution import (
     resolve_outdoor_source_entities,
     resolve_room_threshold_values,
@@ -17,9 +23,14 @@ from .sensor_selection import (
     RoomSensorKinds,
     determine_floor_sensor_kinds,
     determine_room_sensor_kinds,
+    select_active_area_ids,
 )
 
 __all__ = [
+    "HumidityDetectionConfig",
+    "HumidityDetectionResult",
+    "HumidityDetectionState",
+    "HumiditySample",
     "FloorThresholds",
     "RoomInputs",
     "RoomRecommendation",
@@ -34,4 +45,5 @@ __all__ = [
     "RoomSensorKinds",
     "determine_floor_sensor_kinds",
     "determine_room_sensor_kinds",
+    "select_active_area_ids",
 ]

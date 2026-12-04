@@ -10,12 +10,14 @@ The integration analyzes your indoor climate and creates binary sensors that tel
 
 ## Features
 
-- Automatically creates sensors for every room and floor that has the required climate sensors.
+- Automatically creates sensors for selected rooms and eligible floors that have the required climate sensors.
 - Detect when airing out would reduce **temperature**.
 - Detect when airing out would reduce **absolute humidity**.
 - Provides a generic **"Should Lüften"** sensor that combines all enabled conditions.
 - Aggregates room recommendations into floor-level recommendations.
 - Configure exactly which sensor types should be created.
+- Select which rooms get entities and hide generated room entities by default without disabling them.
+- Detect showering and window-open ventilation from changes in room absolute humidity.
 
 ## Generated Sensors
 
@@ -24,6 +26,8 @@ Depending on your configuration, the integration can create the following binary
 - **Should Lüften** (generic)
 - **Lüften to reduce temperature**
 - **Lüften to reduce absolute humidity**
+- **Showering detected**
+- **Ventilating / window open detected**
 
 The generic **Should Lüften** sensor is `on` whenever **any enabled Lüften condition** for that room is `on`.
 
@@ -33,8 +37,8 @@ For each floor, the same sensor types can be created:
 - **Lüften to reduce temperature**
 - **Lüften to reduce absolute humidity**
 
-Floor sensors aggregate the state of all rooms on that floor.
-It also automatically discovers your Home Assistant **floors** and **areas (rooms)** and, by default, creates the generic **"Should Lüften"** binary sensors for each applicable room and floor.
+Floor sensors aggregate the state of selected rooms on that floor.
+The integration automatically discovers Home Assistant **floors** and **areas (rooms)**; all eligible areas are selected by default during setup, and saved room selection controls which room entities and floor aggregates are created.
 ## Configuration
 
 The integration allows you to choose which sensor types should be created.
@@ -46,6 +50,14 @@ For example, you can enable only:
 - Both
 
 If a sensor type is disabled, it will not be created.
+
+### Room setup and humidity event detection
+
+The setup wizard first lets you select the areas that should receive Lüften entities. All discovered eligible areas are selected by default. After saving an explicit selection, newly discovered areas remain excluded until selected in **Settings → Devices & Services → Lüften → Configure**.
+
+The wizard and Options Flow use the same settings, so room selection, global sensor types, per-room default visibility, shower detection, ventilation detection, and room-specific outdoor references can all be changed later. Hiding an entity marks it hidden in Home Assistant but leaves it enabled and available to automations.
+
+Shower detection uses a rising indoor absolute-humidity trend; ventilation detection uses a falling trend and reports whether outdoor absolute humidity supports the event. The defaults are `+0.8 g/m³/min` for showering, `-1.0 g/m³/min` for ventilation, and a two-minute trend window. Each selected room can disable either detection or adjust its rate, window, and hold limits. If outdoor humidity is unavailable or the indoor/outdoor gap is below `0.5 g/m³`, ventilation falls back to the indoor trend and exposes the reason in diagnostic attributes.
 
 ### Floor Threshold
 

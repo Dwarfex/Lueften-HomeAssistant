@@ -2,6 +2,41 @@
   "title": "Lüften",
   "config": {
     "step": {
+      "areas": {
+        "title": "Wybierz pomieszczenia",
+        "description": "Wybierz obszary, w których Lüften ma tworzyć encje. Nowe pomieszczenia są domyślnie zaznaczone."
+      },
+      "sensor_types": {
+        "title": "Typy sensorów i ustawienia klimatu",
+        "description": "Wybierz typy sensorów Lüften, progi i zewnętrzne encje referencyjne.",
+        "data": {
+          "enable_temperature": "Włącz sensory temperatury",
+          "enable_humidity": "Włącz sensory wilgotności",
+          "include_generic": "Włącz ogólne sensory \"Czy wietrzyć\"",
+          "enable_additional_info": "Włącz sensory dodatkowych informacji",
+          "default_temperature_delta_c": "Domyślna różnica temperatury (°C)",
+          "default_humidity_delta_gm3": "Domyślna różnica wilgotności bezwzględnej (g/m³)",
+          "floor_threshold_temperature": "Próg piętra dla temperatury",
+          "floor_threshold_humidity": "Próg piętra dla wilgotności",
+          "floor_threshold_generic": "Próg piętra dla sensora ogólnego",
+          "rescan_interval_minutes": "Interwał ponownego skanowania (minuty)",
+          "outdoor_temperature_entity_id": "Domyślna encja temperatury zewnętrznej",
+          "outdoor_humidity_entity_id": "Domyślna encja wilgotności zewnętrznej (opcjonalna)",
+          "room_threshold_overrides": "Nadpisania progów dla pomieszczeń (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Domyślna widoczność encji",
+        "description": "Wybierz pomieszczenia, których wygenerowane encje mają być domyślnie ukryte. Ukryte encje pozostają aktywne i dostępne dla automatyzacji."
+      },
+      "detections": {
+        "title": "Wykrywanie zdarzeń wilgotności",
+        "description": "Skonfiguruj osobno wykrywanie prysznica i otwartego okna dla każdego wybranego pomieszczenia. Tempo ma znak: dodatnie dla prysznica i ujemne dla wietrzenia."
+      },
+      "room_overrides": {
+        "title": "Zewnętrzne nadpisania dla pomieszczeń",
+        "description": "Opcjonalnie wybierz zewnętrzne encje temperatury i wilgotności dla każdego pomieszczenia."
+      },
       "user": {
         "title": "Skonfiguruj Lüften",
         "description": "Skonfiguruj tworzenie sensorów i progi.",
@@ -24,10 +59,48 @@
     },
     "abort": {
       "single_instance_allowed": "Dozwolona jest tylko jedna konfiguracja Lüften."
+    },
+    "error": {
+      "invalid_selected_entity": "Co najmniej jedna wybrana encja referencyjna jest już niedostępna."
     }
   },
   "options": {
     "step": {
+      "areas": {
+        "title": "Wybierz pomieszczenia",
+        "description": "Wybierz obszary, w których Lüften ma tworzyć encje. Nowe pomieszczenia pozostaną wyłączone po zapisaniu jawnego wyboru."
+      },
+      "sensor_types": {
+        "title": "Typy sensorów i ustawienia klimatu",
+        "description": "Dostosuj typy sensorów Lüften, progi i zewnętrzne encje referencyjne.",
+        "data": {
+          "enable_temperature": "Włącz sensory temperatury",
+          "enable_humidity": "Włącz sensory wilgotności",
+          "include_generic": "Włącz ogólne sensory \"Czy wietrzyć\"",
+          "enable_additional_info": "Włącz sensory dodatkowych informacji",
+          "default_temperature_delta_c": "Domyślna różnica temperatury (°C)",
+          "default_humidity_delta_gm3": "Domyślna różnica wilgotności bezwzględnej (g/m³)",
+          "floor_threshold_temperature": "Próg piętra dla temperatury",
+          "floor_threshold_humidity": "Próg piętra dla wilgotności",
+          "floor_threshold_generic": "Próg piętra dla sensora ogólnego",
+          "rescan_interval_minutes": "Interwał ponownego skanowania (minuty)",
+          "outdoor_temperature_entity_id": "Domyślna encja temperatury zewnętrznej",
+          "outdoor_humidity_entity_id": "Domyślna encja wilgotności zewnętrznej (opcjonalna)",
+          "room_threshold_overrides": "Nadpisania progów dla pomieszczeń (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Domyślna widoczność encji",
+        "description": "Wybierz pomieszczenia, których wygenerowane encje mają być domyślnie ukryte. Ukryte encje pozostają aktywne i dostępne dla automatyzacji."
+      },
+      "detections": {
+        "title": "Wykrywanie zdarzeń wilgotności",
+        "description": "Skonfiguruj osobno wykrywanie prysznica i otwartego okna dla każdego wybranego pomieszczenia. Tempo ma znak: dodatnie dla prysznica i ujemne dla wietrzenia."
+      },
+      "room_overrides": {
+        "title": "Zewnętrzne nadpisania dla pomieszczeń",
+        "description": "Opcjonalnie wybierz zewnętrzne encje temperatury i wilgotności dla każdego pomieszczenia."
+      },
       "init": {
         "title": "Opcje Lüften",
         "description": "Dostosuj sensory, progi i nadpisania źródeł zewnętrznych.",
@@ -47,6 +120,9 @@
           "floor_outdoor_overrides": "Nadpisania czujników zewnętrznych dla pięter (JSON)"
         }
       }
+    },
+    "error": {
+      "invalid_selected_entity": "Co najmniej jedna wybrana encja referencyjna jest już niedostępna."
     }
   },
   "entity": {
@@ -59,6 +135,12 @@
       },
       "room_generic": {
         "name": "{target_name} Czy wietrzyć"
+      },
+      "room_showering": {
+        "name": "{target_name} Wykryto prysznic"
+      },
+      "room_ventilating": {
+        "name": "{target_name} Wykryto wietrzenie / otwarte okno"
       },
       "floor_temperature": {
         "name": "{target_name} Wietrz, aby obniżyć temperaturę"

@@ -2,6 +2,41 @@
   "title": "Lüften",
   "config": {
     "step": {
+      "areas": {
+        "title": "Vælg rum",
+        "description": "Vælg de områder, hvor Lüften skal oprette entiteter. Nye rum vælges som standard."
+      },
+      "sensor_types": {
+        "title": "Sensortyper og klimaindstillinger",
+        "description": "Vælg Lüften-sensortyper, tærskler og udendørs referenceentiteter.",
+        "data": {
+          "enable_temperature": "Aktivér temperatursensorer",
+          "enable_humidity": "Aktivér fugtighedssensorer",
+          "include_generic": "Aktivér generiske \"Skal lufte ud\"-sensorer",
+          "enable_additional_info": "Aktivér yderligere informationssensorer",
+          "default_temperature_delta_c": "Standard temperaturforskel (°C)",
+          "default_humidity_delta_gm3": "Standard absolut fugtighedsforskel (g/m³)",
+          "floor_threshold_temperature": "Etagegrænse for temperatur",
+          "floor_threshold_humidity": "Etagegrænse for fugtighed",
+          "floor_threshold_generic": "Etagegrænse for generisk sensor",
+          "rescan_interval_minutes": "Gen-scanningsinterval (minutter)",
+          "outdoor_temperature_entity_id": "Standard udendørs temperaturenhed",
+          "outdoor_humidity_entity_id": "Standard udendørs fugtighedsenhed (valgfri)",
+          "room_threshold_overrides": "Tærskeltilsidesættelser pr. rum (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Standard synlighed for entiteter",
+        "description": "Vælg, hvilke valgte rum der som standard skal have skjulte entiteter. Skjulte entiteter er stadig aktiveret og tilgængelige for automatiseringer."
+      },
+      "detections": {
+        "title": "Registrering af fugthændelser",
+        "description": "Konfigurer registrering af brusebad og åbent vindue separat for hvert valgt rum. Hastigheder er fortegnede: brusebad er positivt, og udluftning er negativt."
+      },
+      "room_overrides": {
+        "title": "Udendørs tilsidesættelser pr. rum",
+        "description": "Vælg eventuelt udendørs temperatur- og fugtighedsreferencer for hvert rum."
+      },
       "user": {
         "title": "Opsæt Lüften",
         "description": "Konfigurer oprettelse af sensorer og tærskler.",
@@ -24,10 +59,48 @@
     },
     "abort": {
       "single_instance_allowed": "Kun én Lüften-konfiguration er tilladt."
+    },
+    "error": {
+      "invalid_selected_entity": "Mindst én valgt tilsidesættelsesentitet er ikke længere tilgængelig."
     }
   },
   "options": {
     "step": {
+      "areas": {
+        "title": "Vælg rum",
+        "description": "Vælg de områder, hvor Lüften skal oprette entiteter. Nye rum forbliver fravalgt, når du har gemt et eksplicit valg."
+      },
+      "sensor_types": {
+        "title": "Sensortyper og klimaindstillinger",
+        "description": "Juster Lüften-sensortyper, tærskler og udendørs referenceentiteter.",
+        "data": {
+          "enable_temperature": "Aktivér temperatursensorer",
+          "enable_humidity": "Aktivér fugtighedssensorer",
+          "include_generic": "Aktivér generiske \"Skal lufte ud\"-sensorer",
+          "enable_additional_info": "Aktivér yderligere informationssensorer",
+          "default_temperature_delta_c": "Standard temperaturforskel (°C)",
+          "default_humidity_delta_gm3": "Standard absolut fugtighedsforskel (g/m³)",
+          "floor_threshold_temperature": "Etagegrænse for temperatur",
+          "floor_threshold_humidity": "Etagegrænse for fugtighed",
+          "floor_threshold_generic": "Etagegrænse for generisk sensor",
+          "rescan_interval_minutes": "Gen-scanningsinterval (minutter)",
+          "outdoor_temperature_entity_id": "Standard udendørs temperaturenhed",
+          "outdoor_humidity_entity_id": "Standard udendørs fugtighedsenhed (valgfri)",
+          "room_threshold_overrides": "Tærskeltilsidesættelser pr. rum (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Standard synlighed for entiteter",
+        "description": "Vælg, hvilke valgte rum der som standard skal have skjulte entiteter. Skjulte entiteter er stadig aktiveret og tilgængelige for automatiseringer."
+      },
+      "detections": {
+        "title": "Registrering af fugthændelser",
+        "description": "Konfigurer registrering af brusebad og åbent vindue separat for hvert valgt rum. Hastigheder er fortegnede: brusebad er positivt, og udluftning er negativt."
+      },
+      "room_overrides": {
+        "title": "Udendørs tilsidesættelser pr. rum",
+        "description": "Vælg eventuelt udendørs temperatur- og fugtighedsreferencer for hvert rum."
+      },
       "init": {
         "title": "Lüften-indstillinger",
         "description": "Juster sensorer, tærskler og tilsidesættelser af udendørskilder.",
@@ -47,6 +120,9 @@
           "floor_outdoor_overrides": "Tilsidesættelser af udendørssensorer pr. etage (JSON)"
         }
       }
+    },
+    "error": {
+      "invalid_selected_entity": "Mindst én valgt tilsidesættelsesentitet er ikke længere tilgængelig."
     }
   },
   "entity": {
@@ -59,6 +135,12 @@
       },
       "room_generic": {
         "name": "{target_name} Skal lufte ud"
+      },
+      "room_showering": {
+        "name": "{target_name} registreret brusebad"
+      },
+      "room_ventilating": {
+        "name": "{target_name} registreret udluftning / åbent vindue"
       },
       "floor_temperature": {
         "name": "{target_name} Luft ud for at sænke temperaturen"

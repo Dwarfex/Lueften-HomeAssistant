@@ -2,6 +2,41 @@
   "title": "Lüften",
   "config": {
     "step": {
+      "areas": {
+        "title": "Choisir les pièces",
+        "description": "Sélectionnez les zones où Lüften doit créer des entités. Toutes les nouvelles pièces sont sélectionnées par défaut."
+      },
+      "sensor_types": {
+        "title": "Types de capteurs et paramètres climatiques",
+        "description": "Choisissez les types de capteurs Lüften, les seuils et les entités de référence extérieures.",
+        "data": {
+          "enable_temperature": "Activer les capteurs de température",
+          "enable_humidity": "Activer les capteurs d'humidité",
+          "include_generic": "Activer les capteurs génériques \"Faut-il aérer\"",
+          "enable_additional_info": "Activer les capteurs d'informations supplémentaires",
+          "default_temperature_delta_c": "Écart de température par défaut (°C)",
+          "default_humidity_delta_gm3": "Écart d'humidité absolue par défaut (g/m³)",
+          "floor_threshold_temperature": "Seuil d'étage pour la température",
+          "floor_threshold_humidity": "Seuil d'étage pour l'humidité",
+          "floor_threshold_generic": "Seuil d'étage pour le capteur générique",
+          "rescan_interval_minutes": "Intervalle de re-scan (minutes)",
+          "outdoor_temperature_entity_id": "Entité de température extérieure par défaut",
+          "outdoor_humidity_entity_id": "Entité d'humidité extérieure par défaut (facultative)",
+          "room_threshold_overrides": "Surcharges des seuils par pièce (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Visibilité par défaut des entités",
+        "description": "Choisissez les pièces sélectionnées dont les entités doivent être masquées par défaut. Les entités masquées restent actives et disponibles pour les automatisations."
+      },
+      "detections": {
+        "title": "Détection des événements d'humidité",
+        "description": "Configurez séparément la détection de douche et de fenêtre ouverte pour chaque pièce sélectionnée. Les taux sont signés : positif pour la douche et négatif pour la ventilation."
+      },
+      "room_overrides": {
+        "title": "Surcharges extérieures par pièce",
+        "description": "Sélectionnez éventuellement des entités de référence extérieures de température et d'humidité pour chaque pièce."
+      },
       "user": {
         "title": "Configurer Lüften",
         "description": "Configurez la création des capteurs et les seuils.",
@@ -24,10 +59,48 @@
     },
     "abort": {
       "single_instance_allowed": "Une seule configuration Lüften est autorisée."
+    },
+    "error": {
+      "invalid_selected_entity": "Au moins une entité de référence sélectionnée n'est plus disponible."
     }
   },
   "options": {
     "step": {
+      "areas": {
+        "title": "Choisir les pièces",
+        "description": "Sélectionnez les zones où Lüften doit créer des entités. Les nouvelles pièces restent exclues après l'enregistrement d'une sélection explicite."
+      },
+      "sensor_types": {
+        "title": "Types de capteurs et paramètres climatiques",
+        "description": "Ajustez les types de capteurs Lüften, les seuils et les entités de référence extérieures.",
+        "data": {
+          "enable_temperature": "Activer les capteurs de température",
+          "enable_humidity": "Activer les capteurs d'humidité",
+          "include_generic": "Activer les capteurs génériques \"Faut-il aérer\"",
+          "enable_additional_info": "Activer les capteurs d'informations supplémentaires",
+          "default_temperature_delta_c": "Écart de température par défaut (°C)",
+          "default_humidity_delta_gm3": "Écart d'humidité absolue par défaut (g/m³)",
+          "floor_threshold_temperature": "Seuil d'étage pour la température",
+          "floor_threshold_humidity": "Seuil d'étage pour l'humidité",
+          "floor_threshold_generic": "Seuil d'étage pour le capteur générique",
+          "rescan_interval_minutes": "Intervalle de re-scan (minutes)",
+          "outdoor_temperature_entity_id": "Entité de température extérieure par défaut",
+          "outdoor_humidity_entity_id": "Entité d'humidité extérieure par défaut (facultative)",
+          "room_threshold_overrides": "Surcharges des seuils par pièce (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Visibilité par défaut des entités",
+        "description": "Choisissez les pièces sélectionnées dont les entités doivent être masquées par défaut. Les entités masquées restent actives et disponibles pour les automatisations."
+      },
+      "detections": {
+        "title": "Détection des événements d'humidité",
+        "description": "Configurez séparément la détection de douche et de fenêtre ouverte pour chaque pièce sélectionnée. Les taux sont signés : positif pour la douche et négatif pour la ventilation."
+      },
+      "room_overrides": {
+        "title": "Surcharges extérieures par pièce",
+        "description": "Sélectionnez éventuellement des entités de référence extérieures de température et d'humidité pour chaque pièce."
+      },
       "init": {
         "title": "Options Lüften",
         "description": "Ajustez les capteurs, les seuils et les surcharges des sources extérieures.",
@@ -47,6 +120,9 @@
           "floor_outdoor_overrides": "Surcharges des capteurs extérieurs par étage (JSON)"
         }
       }
+    },
+    "error": {
+      "invalid_selected_entity": "Au moins une entité de référence sélectionnée n'est plus disponible."
     }
   },
   "entity": {
@@ -59,6 +135,12 @@
       },
       "room_generic": {
         "name": "{target_name} Faut-il aérer"
+      },
+      "room_showering": {
+        "name": "{target_name} Douche détectée"
+      },
+      "room_ventilating": {
+        "name": "{target_name} Ventilation / fenêtre ouverte détectée"
       },
       "floor_temperature": {
         "name": "{target_name} Aérer pour réduire la température"

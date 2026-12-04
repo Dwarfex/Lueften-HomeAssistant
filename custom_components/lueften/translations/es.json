@@ -2,6 +2,41 @@
   "title": "Lüften",
   "config": {
     "step": {
+      "areas": {
+        "title": "Elegir habitaciones",
+        "description": "Selecciona las áreas donde Lüften debe crear entidades. Todas las habitaciones nuevas se seleccionan de forma predeterminada."
+      },
+      "sensor_types": {
+        "title": "Tipos de sensores y ajustes climáticos",
+        "description": "Elige los tipos de sensores Lüften, los umbrales y las entidades de referencia exteriores.",
+        "data": {
+          "enable_temperature": "Activar sensores de temperatura",
+          "enable_humidity": "Activar sensores de humedad",
+          "include_generic": "Activar sensores genéricos \"Debe ventilar\"",
+          "enable_additional_info": "Activar sensores de información adicional",
+          "default_temperature_delta_c": "Delta de temperatura predeterminado (°C)",
+          "default_humidity_delta_gm3": "Delta de humedad absoluta predeterminado (g/m³)",
+          "floor_threshold_temperature": "Umbral por planta para temperatura",
+          "floor_threshold_humidity": "Umbral por planta para humedad",
+          "floor_threshold_generic": "Umbral por planta para sensor genérico",
+          "rescan_interval_minutes": "Intervalo de reescaneo (minutos)",
+          "outdoor_temperature_entity_id": "Entidad predeterminada de temperatura exterior",
+          "outdoor_humidity_entity_id": "Entidad predeterminada de humedad exterior (opcional)",
+          "room_threshold_overrides": "Anulaciones de umbral por habitación (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Visibilidad predeterminada de entidades",
+        "description": "Elige qué habitaciones seleccionadas deben ocultar sus entidades de forma predeterminada. Las entidades ocultas siguen activas y disponibles para automatizaciones."
+      },
+      "detections": {
+        "title": "Detección de eventos de humedad",
+        "description": "Configura por habitación la detección de ducha y de ventana abierta. Las tasas tienen signo: la ducha es positiva y la ventilación negativa."
+      },
+      "room_overrides": {
+        "title": "Anulaciones exteriores por habitación",
+        "description": "Opcionalmente, selecciona las entidades de referencia exteriores de temperatura y humedad para cada habitación."
+      },
       "user": {
         "title": "Configurar Lüften",
         "description": "Configura la creación de sensores y los umbrales.",
@@ -24,10 +59,48 @@
     },
     "abort": {
       "single_instance_allowed": "Solo se permite una configuración de Lüften."
+    },
+    "error": {
+      "invalid_selected_entity": "Al menos una entidad de referencia seleccionada ya no está disponible."
     }
   },
   "options": {
     "step": {
+      "areas": {
+        "title": "Elegir habitaciones",
+        "description": "Selecciona las áreas donde Lüften debe crear entidades. Las habitaciones nuevas quedan excluidas después de guardar una selección explícita."
+      },
+      "sensor_types": {
+        "title": "Tipos de sensores y ajustes climáticos",
+        "description": "Ajusta los tipos de sensores Lüften, los umbrales y las entidades de referencia exteriores.",
+        "data": {
+          "enable_temperature": "Activar sensores de temperatura",
+          "enable_humidity": "Activar sensores de humedad",
+          "include_generic": "Activar sensores genéricos \"Debe ventilar\"",
+          "enable_additional_info": "Activar sensores de información adicional",
+          "default_temperature_delta_c": "Delta de temperatura predeterminado (°C)",
+          "default_humidity_delta_gm3": "Delta de humedad absoluta predeterminado (g/m³)",
+          "floor_threshold_temperature": "Umbral por planta para temperatura",
+          "floor_threshold_humidity": "Umbral por planta para humedad",
+          "floor_threshold_generic": "Umbral por planta para sensor genérico",
+          "rescan_interval_minutes": "Intervalo de reescaneo (minutos)",
+          "outdoor_temperature_entity_id": "Entidad predeterminada de temperatura exterior",
+          "outdoor_humidity_entity_id": "Entidad predeterminada de humedad exterior (opcional)",
+          "room_threshold_overrides": "Anulaciones de umbral por habitación (JSON)"
+        }
+      },
+      "visibility": {
+        "title": "Visibilidad predeterminada de entidades",
+        "description": "Elige qué habitaciones seleccionadas deben ocultar sus entidades de forma predeterminada. Las entidades ocultas siguen activas y disponibles para automatizaciones."
+      },
+      "detections": {
+        "title": "Detección de eventos de humedad",
+        "description": "Configura por habitación la detección de ducha y de ventana abierta. Las tasas tienen signo: la ducha es positiva y la ventilación negativa."
+      },
+      "room_overrides": {
+        "title": "Anulaciones exteriores por habitación",
+        "description": "Opcionalmente, selecciona las entidades de referencia exteriores de temperatura y humedad para cada habitación."
+      },
       "init": {
         "title": "Opciones de Lüften",
         "description": "Ajusta sensores, umbrales y anulaciones de fuentes exteriores.",
@@ -47,6 +120,9 @@
           "floor_outdoor_overrides": "Anulaciones de sensores exteriores por planta (JSON)"
         }
       }
+    },
+    "error": {
+      "invalid_selected_entity": "Al menos una entidad de referencia seleccionada ya no está disponible."
     }
   },
   "entity": {
@@ -59,6 +135,12 @@
       },
       "room_generic": {
         "name": "{target_name} Debe ventilar"
+      },
+      "room_showering": {
+        "name": "{target_name} Ducha detectada"
+      },
+      "room_ventilating": {
+        "name": "{target_name} Ventilación / ventana abierta detectada"
       },
       "floor_temperature": {
         "name": "{target_name} Ventilar para reducir la temperatura"

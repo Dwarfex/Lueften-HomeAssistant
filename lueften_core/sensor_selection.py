@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from collections.abc import Iterable, Sequence
 
 
 @dataclass(frozen=True)
@@ -9,6 +9,16 @@ class RoomSensorKinds:
     temperature: bool
     humidity: bool
     generic: bool
+
+
+def select_active_area_ids(
+    discovered_area_ids: Iterable[str],
+    configured_area_ids: Iterable[str] | None,
+) -> set[str]:
+    discovered = {str(area_id) for area_id in discovered_area_ids}
+    if configured_area_ids is None:
+        return discovered
+    return discovered.intersection(str(area_id) for area_id in configured_area_ids)
 
 
 def determine_room_sensor_kinds(
